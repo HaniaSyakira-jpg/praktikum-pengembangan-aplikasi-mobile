@@ -1,79 +1,208 @@
 
 package com.jetbrains.kmpapp
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jetbrains.kmpapp.ui.*
+import com.jetbrains.kmpapp.data.Laporan
+import com.jetbrains.kmpapp.data.StatusLaporan
+
+// Fungsi ulangi dengan lambda (Int) -> Unit
+fun ulangi(
+    jumlah: Int,
+    aksi: (Int) -> Unit
+) {
+    for (i in 1..jumlah) {
+        aksi(i)
+    }
+}
+
+// Contoh penggunaan fungsi ulangi
+fun contohUlangi() {
+    ulangi(5) { angka ->
+        println("Perulangan ke-$angka")
+    }
+}
+
+// Membuat 200 data laporan
+fun buatDataLaporan(): List<Laporan> {
+    val daftar = mutableListOf<Laporan>()
+
+    ulangi(200) { nomor ->
+        val status = when (nomor % 3) {
+            0 -> StatusLaporan.Selesai
+            1 -> StatusLaporan.Baru
+            else -> StatusLaporan.Diproses
+        }
+
+        daftar.add(
+            Laporan(
+                id = nomor,
+                judul = "Laporan $nomor",
+                lokasi = "Gedung ${nomor % 10 + 1}",
+                status = status
+            )
+        )
+    }
+
+    return daftar
+}
+
+// Komponen kartu laporan
+@Composable
+fun KartuLaporan(
+    laporan: Laporan,
+    ringkas: Boolean = false,
+    onKlik: () -> Unit = {}
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onKlik() },
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = laporan.judul,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (!ringkas) {
+                Text(text = laporan.lokasi)
+                Text(text = "Status: ${laporan.status.name}")
+            }
+        }
+    }
+}
 
 @Composable
 fun App() {
-    var halaman by remember { mutableIntStateOf(0) }
-    var mode by remember { mutableIntStateOf(1) }
-    var tukar by remember { mutableStateOf(false) }
+    val semuaLaporan = remember { buatDataLaporan() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Latihan Praktikum PAM", style = MaterialTheme.typography.titleLarge)
+    var gunakanLazyColumn by remember { mutableStateOf(true) }
+    var laporanDipilih by remember {
+        mutableStateOf("Belum ada laporan dipilih")
+    }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Button(onClick = { halaman = 0 }) { Text("Awal") }
-            Button(onClick = { halaman = 1 }) { Text("Layar Daftar") }
-            Button(onClick = { halaman = 2 }) { Text("Baris Lokasi") }
-            Button(onClick = { halaman = 3 }) { Text("Box") }
-            Button(onClick = { halaman = 4 }) { Text("Padding") }
-        }
+    // Filter laporan belum selesai dan urutkan terbaru
+    val laporanAktif = semuaLaporan
+        .filter { it.status != StatusLaporan.Selesai }
+        .sortedByDescending { it.id }
 
-        HorizontalDivider()
+    // Menjalankan pengujian fungsi ulangi satu kali
+    LaunchedEffect(Unit) {
+        contohUlangi()
+    }
 
-        when (halaman) {
-            0 -> {
-                SapaanPelapor(nama = "Rina")
-                TombolAksi(
-                    onKirim = { println("Laporan dikirim") },
-                    onSimpan = { println("Draft disimpan") },
-                    onBatal = { println("Aksi dibatalkan") }
-                )
-            }
-
-            1 -> {
-                Text("Nomor 1 - Layar Daftar")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Button(onClick = { mode = 1 }) { Text("SpacedBy") }
-                    Button(onClick = { mode = 2 }) { Text("SpaceBetween") }
-                    Button(onClick = { mode = 3 }) { Text("Center") }
+    MaterialTheme {
+        Scaffold(
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        laporanDipilih = "Tombol tambah laporan ditekan"
+                    }
+                ) {
+                    Text("+")
                 }
-                LayarDaftar(mode)
             }
-
-            2 -> {
-                Text("Nomor 2 - Baris Lokasi")
-                BarisLokasi(
-                    lokasi = "Gedung Kuliah Umum 1",
-                    waktu = "08.10"
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "LaporKampus",
+                    style = MaterialTheme.typography.headlineMedium
                 )
-            }
 
-            3 -> {
-                Text("Nomor 3 - Box")
-                Button(onClick = { tukar = !tukar }) {
-                    Text("Tukar urutan anak Box")
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text("Total laporan: ${semuaLaporan.size}")
+                Text("Laporan belum selesai: ${laporanAktif.size}")
+                Text(laporanDipilih)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { gunakanLazyColumn = true }
+                    ) {
+                        Text("LazyColumn")
+                    }
+
+                    OutlinedButton(
+                        onClick = { gunakanLazyColumn = false }
+                    ) {
+                        Text("Column")
+                    }
                 }
-                KartuLaporan(tukarUrutan = tukar)
-            }
 
-            4 -> {
-                Text("Nomor 4 - Urutan Modifier")
-                ContohPadding()
+                Text(
+                    text = if (gunakanLazyColumn)
+                        "LazyColumn: item dibuat sesuai kebutuhan tampilan."
+                    else
+                        "Column: seluruh item dibuat sekaligus.",
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+
+                if (gunakanLazyColumn) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(
+                            items = laporanAktif,
+                            key = { it.id }
+                        ) { laporan ->
+                            KartuLaporan(laporan) {
+                                laporanDipilih = "Dipilih: ${laporan.judul}"
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        laporanAktif.forEach { laporan ->
+                            KartuLaporan(laporan) {
+                                laporanDipilih = "Dipilih: ${laporan.judul}"
+                            }
+                        }
+                    }
+                }
             }
         }
     }
