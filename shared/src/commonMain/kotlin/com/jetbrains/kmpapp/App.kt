@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jetbrains.kmpapp.data.Laporan
 import com.jetbrains.kmpapp.data.StatusLaporan
+import com.jetbrains.kmpapp.ui.MyProfileScreen
 
 // Fungsi ulangi dengan lambda (Int) -> Unit
 fun ulangi(
@@ -87,9 +88,13 @@ fun KartuLaporan(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clickable { onKlik() },
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
+        )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
             Text(
                 text = laporan.judul,
                 fontWeight = FontWeight.Bold
@@ -105,11 +110,20 @@ fun KartuLaporan(
 
 @Composable
 fun App() {
-    val semuaLaporan = remember { buatDataLaporan() }
+    val semuaLaporan = remember {
+        buatDataLaporan()
+    }
 
-    var gunakanLazyColumn by remember { mutableStateOf(true) }
+    var gunakanLazyColumn by remember {
+        mutableStateOf(true)
+    }
+
     var laporanDipilih by remember {
         mutableStateOf("Belum ada laporan dipilih")
+    }
+
+    var tampilkanProfil by remember {
+        mutableStateOf(false)
     }
 
     // Filter laporan belum selesai dan urutkan terbaru
@@ -117,7 +131,7 @@ fun App() {
         .filter { it.status != StatusLaporan.Selesai }
         .sortedByDescending { it.id }
 
-    // Menjalankan pengujian fungsi ulangi satu kali
+    // Menjalankan pengujian fungsi ulangi
     LaunchedEffect(Unit) {
         contohUlangi()
     }
@@ -125,80 +139,149 @@ fun App() {
     MaterialTheme {
         Scaffold(
             floatingActionButton = {
-                FloatingActionButton(
-                    onClick = {
-                        laporanDipilih = "Tombol tambah laporan ditekan"
+                if (!tampilkanProfil) {
+                    FloatingActionButton(
+                        onClick = {
+                            laporanDipilih =
+                                "Tombol tambah laporan ditekan"
+                        }
+                    ) {
+                        Text("+")
                     }
-                ) {
-                    Text("+")
                 }
             }
-        ) { padding ->
+        ) { innerPadding ->
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(innerPadding)
                     .padding(16.dp)
             ) {
+
+                // Judul halaman
                 Text(
-                    text = "LaporKampus",
+                    text = if (tampilkanProfil) {
+                        "My Profile"
+                    } else {
+                        "LaporKampus"
+                    },
                     style = MaterialTheme.typography.headlineMedium
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text("Total laporan: ${semuaLaporan.size}")
-                Text("Laporan belum selesai: ${laporanAktif.size}")
-                Text(laporanDipilih)
-
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Tombol navigasi
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { gunakanLazyColumn = true }
+                        onClick = {
+                            tampilkanProfil = false
+                        }
                     ) {
-                        Text("LazyColumn")
+                        Text("LaporKampus")
                     }
 
                     OutlinedButton(
-                        onClick = { gunakanLazyColumn = false }
+                        onClick = {
+                            tampilkanProfil = true
+                        }
                     ) {
-                        Text("Column")
+                        Text("My Profile")
                     }
                 }
 
-                Text(
-                    text = if (gunakanLazyColumn)
-                        "LazyColumn: item dibuat sesuai kebutuhan tampilan."
-                    else
-                        "Column: seluruh item dibuat sekaligus.",
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
+                Spacer(modifier = Modifier.height(12.dp))
 
-                if (gunakanLazyColumn) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize()
+                // Halaman My Profile
+                if (tampilkanProfil) {
+
+                    MyProfileScreen()
+
+                } else {
+
+                    // Halaman LaporKampus
+                    Text("Total laporan: ${semuaLaporan.size}")
+
+                    Text(
+                        "Laporan belum selesai: ${laporanAktif.size}"
+                    )
+
+                    Text(laporanDipilih)
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Pilihan LazyColumn dan Column
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(
-                            items = laporanAktif,
-                            key = { it.id }
-                        ) { laporan ->
-                            KartuLaporan(laporan) {
-                                laporanDipilih = "Dipilih: ${laporan.judul}"
+                        Button(
+                            onClick = {
+                                gunakanLazyColumn = true
                             }
+                        ) {
+                            Text("LazyColumn")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                gunakanLazyColumn = false
+                            }
+                        ) {
+                            Text("Column")
                         }
                     }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        laporanAktif.forEach { laporan ->
-                            KartuLaporan(laporan) {
-                                laporanDipilih = "Dipilih: ${laporan.judul}"
+
+                    Text(
+                        text = if (gunakanLazyColumn) {
+                            "LazyColumn: item dibuat sesuai kebutuhan tampilan."
+                        } else {
+                            "Column: seluruh item dibuat sekaligus."
+                        },
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+
+                    // Daftar laporan
+                    if (gunakanLazyColumn) {
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            items(
+                                items = laporanAktif,
+                                key = { it.id }
+                            ) { laporan ->
+                                KartuLaporan(
+                                    laporan = laporan,
+                                    onKlik = {
+                                        laporanDipilih =
+                                            "Dipilih: ${laporan.judul}"
+                                    }
+                                )
+                            }
+                        }
+
+                    } else {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(
+                                    rememberScrollState()
+                                )
+                        ) {
+                            laporanAktif.forEach { laporan ->
+                                KartuLaporan(
+                                    laporan = laporan,
+                                    onKlik = {
+                                        laporanDipilih =
+                                            "Dipilih: ${laporan.judul}"
+                                    }
+                                )
                             }
                         }
                     }
