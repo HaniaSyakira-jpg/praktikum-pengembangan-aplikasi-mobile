@@ -1,3 +1,3 @@
 package com.jetbrains.kmpapp
 
-actual fun namaPlatform(): String = "Desktop"
+fun namaPlatform(): String = "Desktop"
