@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,18 +30,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
+import com.jetbrains.kmpapp.data.Laporan
 import com.jetbrains.kmpapp.ui.FormLaporanScreen
 import com.jetbrains.kmpapp.ui.MyProfileScreen
-import com.jetbrains.kmpapp.data.Laporan
+import com.jetbrains.kmpapp.ui.ProfileViewModel
 
 @Composable
 fun App() {
-    var halaman by remember { mutableStateOf("LaporKampus") }
+    var halaman by remember {
+        mutableStateOf("LaporKampus")
+    }
 
     val daftarLaporan by PenyimpananLaporan.daftar.collectAsState()
 
-    MaterialTheme {
+    val profileViewModel: ProfileViewModel = viewModel()
+    val profileState = profileViewModel.uiState
+
+    MaterialTheme(
+        colorScheme = if (profileState.isDarkMode) {
+            darkColorScheme()
+        } else {
+            lightColorScheme()
+        }
+    ) {
         Scaffold { innerPadding ->
             Column(
                 modifier = Modifier
@@ -61,15 +76,21 @@ fun App() {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(onClick = { halaman = "LaporKampus" }) {
+                    Button(
+                        onClick = { halaman = "LaporKampus" }
+                    ) {
                         Text("LaporKampus")
                     }
 
-                    OutlinedButton(onClick = { halaman = "Profil" }) {
+                    OutlinedButton(
+                        onClick = { halaman = "Profil" }
+                    ) {
                         Text("My Profile")
                     }
 
-                    OutlinedButton(onClick = { halaman = "Form" }) {
+                    OutlinedButton(
+                        onClick = { halaman = "Form" }
+                    ) {
                         Text("Form")
                     }
                 }
@@ -78,7 +99,30 @@ fun App() {
 
                 when (halaman) {
                     "Profil" -> {
-                        MyProfileScreen()
+                        MyProfileScreen(
+                            state = profileState,
+                            onNamaChange = {
+                                profileViewModel.ubahNama(it)
+                            },
+                            onBioChange = {
+                                profileViewModel.ubahBio(it)
+                            },
+                            onEmailChange = {
+                                profileViewModel.ubahEmail(it)
+                            },
+                            onTeleponChange = {
+                                profileViewModel.ubahTelepon(it)
+                            },
+                            onLokasiChange = {
+                                profileViewModel.ubahLokasi(it)
+                            },
+                            onEditClick = {
+                                profileViewModel.ubahEdit()
+                            },
+                            onDarkModeClick = {
+                                profileViewModel.ubahMode()
+                            }
+                        )
                     }
 
                     "Form" -> {

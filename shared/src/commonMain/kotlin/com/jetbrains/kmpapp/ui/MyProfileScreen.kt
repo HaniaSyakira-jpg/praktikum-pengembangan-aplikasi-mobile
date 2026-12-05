@@ -1,28 +1,14 @@
-
 package com.jetbrains.kmpapp.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-// COMPOSABLE 1: Header Profil
 @Composable
 fun ProfileHeader(
     nama: String,
@@ -50,12 +35,11 @@ fun ProfileHeader(
             Icon(
                 imageVector = Icons.Default.Person,
                 contentDescription = "Foto profil",
-                modifier = Modifier.size(70.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                modifier = Modifier.size(70.dp)
             )
         }
 
-        Spacer(modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = nama,
@@ -63,15 +47,10 @@ fun ProfileHeader(
             fontWeight = FontWeight.Bold
         )
 
-        Text(
-            text = bio,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(text = bio)
     }
 }
 
-// COMPOSABLE 2: Item Informasi
 @Composable
 fun InfoItem(
     ikon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -96,8 +75,7 @@ fun InfoItem(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium
             )
 
             Text(
@@ -109,14 +87,11 @@ fun InfoItem(
     }
 }
 
-// COMPOSABLE 3: Kartu Profil
 @Composable
-fun ProfileCard() {
+fun ProfileCard(state: ProfileUiState) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 4.dp
-        )
+        elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(
             modifier = Modifier.padding(20.dp)
@@ -127,39 +102,29 @@ fun ProfileCard() {
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.size(12.dp))
-
-            InfoItem(
-                ikon = Icons.Default.Email,
-                label = "Email",
-                nilai = "hania@example.com"
-            )
-
-            InfoItem(
-                ikon = Icons.Default.Phone,
-                label = "Nomor Telepon",
-                nilai = "08xxxxxxxxxx"
-            )
-
-            InfoItem(
-                ikon = Icons.Default.LocationOn,
-                label = "Lokasi",
-                nilai = "Lampung, Indonesia"
-            )
+            InfoItem(Icons.Default.Email, "Email", state.email)
+            InfoItem(Icons.Default.Phone, "Nomor Telepon", state.telepon)
+            InfoItem(Icons.Default.LocationOn, "Lokasi", state.lokasi)
         }
     }
 }
 
-// HALAMAN UTAMA MY PROFILE
 @Composable
-fun MyProfileScreen() {
+fun MyProfileScreen(
+    state: ProfileUiState,
+    onNamaChange: (String) -> Unit,
+    onBioChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onTeleponChange: (String) -> Unit,
+    onLokasiChange: (String) -> Unit,
+    onEditClick: () -> Unit,
+    onDarkModeClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+            .padding(24.dp)
     ) {
         Text(
             text = "My Profile",
@@ -167,18 +132,74 @@ fun MyProfileScreen() {
             fontWeight = FontWeight.Bold
         )
 
+        Spacer(modifier = Modifier.height(20.dp))
+
         ProfileHeader(
-            nama = "Hania Syakira",
-            bio = "Informatics Engineering Student"
+            nama = state.nama,
+            bio = state.bio
         )
 
-        ProfileCard()
+        Spacer(modifier = Modifier.height(24.dp))
+
+        if (state.isEditing) {
+            OutlinedTextField(
+                value = state.nama,
+                onValueChange = onNamaChange,
+                label = { Text("Nama") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.bio,
+                onValueChange = onBioChange,
+                label = { Text("Bio") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.email,
+                onValueChange = onEmailChange,
+                label = { Text("Email") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.telepon,
+                onValueChange = onTeleponChange,
+                label = { Text("Nomor Telepon") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = state.lokasi,
+                onValueChange = onLokasiChange,
+                label = { Text("Lokasi") },
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            ProfileCard(state)
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
-            onClick = {},
+            onClick = onEditClick,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Edit Profile")
+            Text(
+                if (state.isEditing) "Simpan Profil"
+                else "Edit Profile"
+            )
+        }
+
+        OutlinedButton(
+            onClick = onDarkModeClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                if (state.isDarkMode) "Light Mode"
+                else "Dark Mode"
+            )
         }
     }
 }
