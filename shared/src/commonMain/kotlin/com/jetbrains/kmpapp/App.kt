@@ -1,7 +1,6 @@
 
 package com.jetbrains.kmpapp
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,138 +12,90 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
-import com.jetbrains.kmpapp.data.Laporan
 import com.jetbrains.kmpapp.ui.FormLaporanScreen
 import com.jetbrains.kmpapp.ui.MyProfileScreen
 import com.jetbrains.kmpapp.ui.ProfileViewModel
 
 @Composable
 fun App() {
-    var halaman by remember {
-        mutableStateOf("LaporKampus")
+    val navController = rememberNavController()
+
+    val profileViewModel = remember {
+        ProfileViewModel()
     }
-
-    val daftarLaporan by PenyimpananLaporan.daftar.collectAsState()
-
-    val profileViewModel: ProfileViewModel = viewModel()
     val profileState = profileViewModel.uiState
 
-    MaterialTheme(
-        colorScheme = if (profileState.isDarkMode) {
-            darkColorScheme()
-        } else {
-            lightColorScheme()
-        }
-    ) {
+    MaterialTheme {
         Scaffold { innerPadding ->
-            Column(
+            NavHost(
+                navController = navController,
+                startDestination = RuteBeranda,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(16.dp)
             ) {
-                Text(
-                    text = when (halaman) {
-                        "Profil" -> "My Profile"
-                        "Form" -> "Form Laporan"
-                        else -> "LaporKampus"
-                    },
-                    style = MaterialTheme.typography.headlineMedium
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = { halaman = "LaporKampus" }
-                    ) {
-                        Text("LaporKampus")
-                    }
-
-                    OutlinedButton(
-                        onClick = { halaman = "Profil" }
-                    ) {
-                        Text("My Profile")
-                    }
-
-                    OutlinedButton(
-                        onClick = { halaman = "Form" }
-                    ) {
-                        Text("Form")
-                    }
+                composable<RuteBeranda> {
+                    LayarBeranda(navController)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                composable<RuteDetail> { backStackEntry ->
+                    val detail = backStackEntry.toRoute<RuteDetail>()
 
-                when (halaman) {
-                    "Profil" -> {
-                        MyProfileScreen(
-                            state = profileState,
-                            onNamaChange = {
-                                profileViewModel.ubahNama(it)
-                            },
-                            onBioChange = {
-                                profileViewModel.ubahBio(it)
-                            },
-                            onEmailChange = {
-                                profileViewModel.ubahEmail(it)
-                            },
-                            onTeleponChange = {
-                                profileViewModel.ubahTelepon(it)
-                            },
-                            onLokasiChange = {
-                                profileViewModel.ubahLokasi(it)
-                            },
-                            onEditClick = {
-                                profileViewModel.ubahEdit()
-                            },
-                            onDarkModeClick = {
-                                profileViewModel.ubahMode()
-                            }
-                        )
-                    }
+                    LayarDetail(
+                        id = detail.id,
+                        navController = navController
+                    )
+                }
 
-                    "Form" -> {
-                        FormLaporanScreen()
-                    }
+                composable<RuteForm> {
+                    FormLaporanScreen()
+                }
 
-                    else -> {
-                        Text("Total laporan: ${daftarLaporan.size}")
+                composable<RuteAsisten> {
+                    LayarAsisten(navController)
+                }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(
-                                items = daftarLaporan,
-                                key = { it.id }
-                            ) { laporan ->
-                                KartuLaporanUtama(laporan)
-                            }
+                composable<RuteProfil> {
+                    MyProfileScreen(
+                        state = profileState,
+                        onNamaChange = {
+                            profileViewModel.ubahNama(it)
+                        },
+                        onBioChange = {
+                            profileViewModel.ubahBio(it)
+                        },
+                        onEmailChange = {
+                            profileViewModel.ubahEmail(it)
+                        },
+                        onTeleponChange = {
+                            profileViewModel.ubahTelepon(it)
+                        },
+                        onLokasiChange = {
+                            profileViewModel.ubahLokasi(it)
+                        },
+                        onEditClick = {
+                            profileViewModel.ubahEdit()
+                        },
+                        onDarkModeClick = {
+                            profileViewModel.ubahMode()
                         }
-                    }
+                    )
                 }
             }
         }
@@ -152,25 +103,135 @@ fun App() {
 }
 
 @Composable
-fun KartuLaporanUtama(laporan: Laporan) {
-    Card(
+fun LayarBeranda(navController: NavHostController) {
+    val daftarLaporan by PenyimpananLaporan.daftar.collectAsState()
+
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { },
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+            .fillMaxSize()
+            .padding(16.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+        Text(
+            text = "LaporKampus",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = laporan.judul,
-                fontWeight = FontWeight.Bold
-            )
-            Text(text = laporan.lokasi)
-            Text(text = "Status: ${laporan.status.name}")
+            Button(
+                onClick = {
+                    navController.navigate(RuteForm)
+                }
+            ) {
+                Text("Form")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    navController.navigate(RuteAsisten)
+                }
+            ) {
+                Text("Asisten")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    navController.navigate(RuteProfil)
+                }
+            ) {
+                Text("Profil")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text("Total laporan: ${daftarLaporan.size}")
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = {
+                navController.navigate(RuteDetail(7))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Buka Detail 7")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LazyColumn(
+            modifier = Modifier.weight(1f)
+        ) {
+            items(
+                items = daftarLaporan,
+                key = { it.id }
+            ) { laporan ->
+                Button(
+                    onClick = {
+                        navController.navigate(RuteDetail(laporan.id))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text("${laporan.judul} - Detail ${laporan.id}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LayarDetail(
+    id: Int,
+    navController: NavHostController
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Detail Laporan",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        Text("ID Laporan: $id")
+
+        Button(
+            onClick = {
+                navController.popBackStack()
+            }
+        ) {
+            Text("Kembali")
+        }
+    }
+}
+
+@Composable
+fun LayarAsisten(navController: NavHostController) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Halaman Asisten",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        Button(
+            onClick = {
+                navController.popBackStack()
+            }
+        ) {
+            Text("Kembali")
         }
     }
 }
