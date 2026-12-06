@@ -25,19 +25,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import androidx.navigation.toRoute
+import androidx.savedstate.read
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
 import com.jetbrains.kmpapp.nav.pindahTab
 import com.jetbrains.kmpapp.ui.FormLaporanScreen
 import com.jetbrains.kmpapp.ui.MyProfileScreen
 import com.jetbrains.kmpapp.ui.ProfileViewModel
 
-// false = pengujian navigate biasa (nomor 2)
-// true = pengujian pindahTab (nomor 3 dan 4)
 private const val GUNAKAN_PINDAH_TAB = true
 
 @Composable
@@ -47,6 +48,7 @@ fun App() {
     val profileViewModel = remember {
         ProfileViewModel()
     }
+
     val profileState = profileViewModel.uiState
 
     MaterialTheme {
@@ -54,7 +56,8 @@ fun App() {
             bottomBar = {
                 NavigationBar {
                     val entry by navController.currentBackStackEntryAsState()
-                    val currentRoute = entry?.destination?.route.orEmpty()
+                    val currentRoute =
+                        entry?.destination?.route.orEmpty()
 
                     NavigationBarItem(
                         selected = currentRoute.contains("RuteBeranda"),
@@ -65,12 +68,8 @@ fun App() {
                                 navController.navigate(RuteBeranda)
                             }
                         },
-                        icon = {
-                            Text("⌂")
-                        },
-                        label = {
-                            Text("Beranda")
-                        }
+                        icon = { Text("⌂") },
+                        label = { Text("Beranda") }
                     )
 
                     NavigationBarItem(
@@ -82,12 +81,8 @@ fun App() {
                                 navController.navigate(RuteAsisten)
                             }
                         },
-                        icon = {
-                            Text("✦")
-                        },
-                        label = {
-                            Text("Asisten")
-                        }
+                        icon = { Text("✦") },
+                        label = { Text("Asisten") }
                     )
 
                     NavigationBarItem(
@@ -99,12 +94,8 @@ fun App() {
                                 navController.navigate(RuteProfil)
                             }
                         },
-                        icon = {
-                            Text("●")
-                        },
-                        label = {
-                            Text("Profil")
-                        }
+                        icon = { Text("●") },
+                        label = { Text("Profil") }
                     )
                 }
             }
@@ -126,6 +117,26 @@ fun App() {
 
                     LayarDetail(
                         id = detail.id,
+                        navController = navController
+                    )
+                }
+
+                // Rute String khusus pengujian nomor 4
+                composable(
+                    route = "detail/{id}",
+                    arguments = listOf(
+                        navArgument("id") {
+                            type = NavType.IntType
+                        }
+                    )
+                ) { backStackEntry ->
+
+                    val id = backStackEntry.arguments?.read {
+                        getString("id")?.toIntOrNull()
+                    } ?: 0
+
+                    LayarDetail(
+                        id = id,
                         navController = navController
                     )
                 }
@@ -234,6 +245,18 @@ fun LayarBeranda(navController: NavHostController) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Tombol pengujian nomor 4
+        Button(
+            onClick = {
+                navController.navigate("detail/abc")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Uji ID String ABC")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         LazyColumn(
             modifier = Modifier.weight(1f)
         ) {
@@ -261,6 +284,9 @@ fun LayarDetail(
     id: Int,
     navController: NavHostController
 ) {
+    val daftarLaporan by PenyimpananLaporan.daftar.collectAsState()
+    val laporan = daftarLaporan.find { it.id == id }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -272,7 +298,18 @@ fun LayarDetail(
             style = MaterialTheme.typography.headlineMedium
         )
 
-        Text("ID Laporan: $id")
+        when {
+            laporan == null -> {
+                Text("Laporan tidak ditemukan.")
+            }
+
+            else -> {
+                Text("ID Laporan: ${laporan.id}")
+                Text("Judul: ${laporan.judul}")
+                Text("Lokasi: ${laporan.lokasi}")
+                Text("Status: ${laporan.status}")
+            }
+        }
 
         Button(
             onClick = {
