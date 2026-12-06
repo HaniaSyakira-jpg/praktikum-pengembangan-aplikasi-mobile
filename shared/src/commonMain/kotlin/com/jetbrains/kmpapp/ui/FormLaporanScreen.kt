@@ -1,4 +1,3 @@
-
 package com.jetbrains.kmpapp.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,19 +12,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun FormLaporanScreen(
     selesai: () -> Unit,
-    vm: FormLaporanViewModel = viewModel {
-        FormLaporanViewModel()
-    }
+    vm: FormLaporanViewModel
 ) {
     val state by vm.uiState.collectAsState()
 
     LaunchedEffect(state.pesan) {
-        if (state.pesan != null) {
+        if (state.pesan == "Laporan terkirim") {
             selesai()
         }
     }
@@ -73,9 +69,7 @@ fun FormLaporanScreen(
             )
         }
 
-        OutlinedButton(
-            onClick = vm::kosongkan
-        ) {
+        OutlinedButton(onClick = vm::kosongkan) {
             Text("Kosongkan")
         }
 

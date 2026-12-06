@@ -34,8 +34,12 @@ import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import androidx.savedstate.read
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
+import com.jetbrains.kmpapp.data.buatClient
+import com.jetbrains.kmpapp.data.LaporanApi
+import com.jetbrains.kmpapp.data.SumberLaporanJaringan
 import com.jetbrains.kmpapp.nav.pindahTab
 import com.jetbrains.kmpapp.ui.FormLaporanScreen
+import com.jetbrains.kmpapp.ui.FormLaporanViewModel
 import com.jetbrains.kmpapp.ui.MyProfileScreen
 import com.jetbrains.kmpapp.ui.ProfileViewModel
 
@@ -49,6 +53,23 @@ fun App() {
         ProfileViewModel()
     }
 
+    // Koneksi API LaporKampus
+    val client = remember {
+        buatClient()
+    }
+
+    val api = remember {
+        LaporanApi(client)
+    }
+
+    val sumber = remember {
+        SumberLaporanJaringan(api)
+    }
+
+    val formViewModel = remember {
+        FormLaporanViewModel(sumber)
+    }
+
     val profileState = profileViewModel.uiState
 
     MaterialTheme {
@@ -56,8 +77,7 @@ fun App() {
             bottomBar = {
                 NavigationBar {
                     val entry by navController.currentBackStackEntryAsState()
-                    val currentRoute =
-                        entry?.destination?.route.orEmpty()
+                    val currentRoute = entry?.destination?.route.orEmpty()
 
                     NavigationBarItem(
                         selected = currentRoute.contains("RuteBeranda"),
@@ -121,7 +141,6 @@ fun App() {
                     )
                 }
 
-                // Rute String khusus pengujian nomor 4
                 composable(
                     route = "detail/{id}",
                     arguments = listOf(
@@ -145,7 +164,8 @@ fun App() {
                     FormLaporanScreen(
                         selesai = {
                             navController.popBackStack()
-                        }
+                        },
+                        vm = formViewModel
                     )
                 }
 
@@ -245,7 +265,6 @@ fun LayarBeranda(navController: NavHostController) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Tombol pengujian nomor 4
         Button(
             onClick = {
                 navController.navigate("detail/abc")

@@ -1,43 +1,37 @@
-
 package com.jetbrains.kmpapp.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jetbrains.kmpapp.data.PenyimpananLaporan
-import kotlinx.coroutines.delay
+import com.jetbrains.kmpapp.data.Laporan
+import com.jetbrains.kmpapp.data.StatusLaporan
+import com.jetbrains.kmpapp.data.SumberLaporan
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class FormLaporanViewModel : ViewModel() {
+class FormLaporanViewModel(
+    private val sumber: SumberLaporan
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FormLaporanUiState())
     val uiState = _uiState.asStateFlow()
 
     fun ubahJudul(teks: String) {
         _uiState.update {
-            it.copy(
-                judul = teks.take(40),
-                pesan = null
-            )
+            it.copy(judul = teks.take(40), pesan = null)
         }
     }
 
     fun ubahLokasi(teks: String) {
         _uiState.update {
-            it.copy(
-                lokasi = teks,
-                pesan = null
-            )
+            it.copy(lokasi = teks, pesan = null)
         }
     }
 
     fun ubahDeskripsi(teks: String) {
         _uiState.update {
-            it.copy(
-                deskripsi = teks
-            )
+            it.copy(deskripsi = teks)
         }
     }
 
@@ -46,7 +40,10 @@ class FormLaporanViewModel : ViewModel() {
 
         if (!data.bisaKirim) {
             _uiState.update {
-                it.copy(pesan = it.pesanGalatJudul ?: "Lengkapi judul dan lokasi.")
+                it.copy(
+                    pesan = it.pesanGalatJudul
+                        ?: "Lengkapi judul dan lokasi."
+                )
             }
             return
         }
@@ -56,16 +53,27 @@ class FormLaporanViewModel : ViewModel() {
                 it.copy(sedangMengirim = true, pesan = null)
             }
 
-            delay(800)
+            try {
+                sumber.kirim(
+                    Laporan(
+                        id = 0,
+                        judul = data.judul.trim(),
+                        lokasi = data.lokasi.trim(),
+                        status = StatusLaporan.Baru
+                    )
+                )
 
-            PenyimpananLaporan.tambah(
-                judul = data.judul.trim(),
-                lokasi = data.lokasi.trim()
-            )
-
-            _uiState.value = FormLaporanUiState(
-                pesan = "Laporan berhasil ditambahkan"
-            )
+                _uiState.value = FormLaporanUiState(
+                    pesan = "Laporan terkirim"
+                )
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        sedangMengirim = false,
+                        pesan = "Laporan gagal dikirim: ${e.message}"
+                    )
+                }
+            }
         }
     }
 
