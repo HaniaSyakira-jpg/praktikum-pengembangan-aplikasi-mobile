@@ -1,5 +1,6 @@
-
+﻿
 package com.jetbrains.kmpapp
+import com.jetbrains.kmpapp.db.LaporKampusDb
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,7 @@ import com.jetbrains.kmpapp.ui.ProfileViewModel
 private const val GUNAKAN_PINDAH_TAB = true
 
 @Composable
-fun App() {
+fun App(database: LaporKampusDb? = null) {
     val navController = rememberNavController()
 
     val profileViewModel = remember {
@@ -67,7 +68,7 @@ fun App() {
     }
 
     val formViewModel = remember {
-        FormLaporanViewModel(sumber)
+        FormLaporanViewModel(sumber, database)
     }
 
     val profileState = profileViewModel.uiState
@@ -88,7 +89,7 @@ fun App() {
                                 navController.navigate(RuteBeranda)
                             }
                         },
-                        icon = { Text("⌂") },
+                        icon = { Text("âŒ‚") },
                         label = { Text("Beranda") }
                     )
 
@@ -101,7 +102,7 @@ fun App() {
                                 navController.navigate(RuteAsisten)
                             }
                         },
-                        icon = { Text("✦") },
+                        icon = { Text("âœ¦") },
                         label = { Text("Asisten") }
                     )
 
@@ -114,7 +115,7 @@ fun App() {
                                 navController.navigate(RuteProfil)
                             }
                         },
-                        icon = { Text("●") },
+                        icon = { Text("â—") },
                         label = { Text("Profil") }
                     )
                 }
@@ -362,3 +363,4 @@ fun LayarAsisten(navController: NavHostController) {
         }
     }
 }
+

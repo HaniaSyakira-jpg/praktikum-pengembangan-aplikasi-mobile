@@ -95,6 +95,7 @@ kotlin {
 
             // SQLDelight
             implementation(libs.sqldelight.runtime)
+            implementation(libs.sqldelight.coroutines.extensions)
         }
     }
 
@@ -113,6 +114,8 @@ sqldelight {
         }
     }
 }
+
+
 
 
 
