@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,12 +27,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
+import com.jetbrains.kmpapp.nav.pindahTab
 import com.jetbrains.kmpapp.ui.FormLaporanScreen
 import com.jetbrains.kmpapp.ui.MyProfileScreen
 import com.jetbrains.kmpapp.ui.ProfileViewModel
+
+// false = pengujian navigate biasa (nomor 2)
+// true = pengujian pindahTab (nomor 3 dan 4)
+private const val GUNAKAN_PINDAH_TAB = true
 
 @Composable
 fun App() {
@@ -42,7 +50,66 @@ fun App() {
     val profileState = profileViewModel.uiState
 
     MaterialTheme {
-        Scaffold { innerPadding ->
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    val entry by navController.currentBackStackEntryAsState()
+                    val currentRoute = entry?.destination?.route.orEmpty()
+
+                    NavigationBarItem(
+                        selected = currentRoute.contains("RuteBeranda"),
+                        onClick = {
+                            if (GUNAKAN_PINDAH_TAB) {
+                                pindahTab(navController, RuteBeranda)
+                            } else {
+                                navController.navigate(RuteBeranda)
+                            }
+                        },
+                        icon = {
+                            Text("⌂")
+                        },
+                        label = {
+                            Text("Beranda")
+                        }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute.contains("RuteAsisten"),
+                        onClick = {
+                            if (GUNAKAN_PINDAH_TAB) {
+                                pindahTab(navController, RuteAsisten)
+                            } else {
+                                navController.navigate(RuteAsisten)
+                            }
+                        },
+                        icon = {
+                            Text("✦")
+                        },
+                        label = {
+                            Text("Asisten")
+                        }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute.contains("RuteProfil"),
+                        onClick = {
+                            if (GUNAKAN_PINDAH_TAB) {
+                                pindahTab(navController, RuteProfil)
+                            } else {
+                                navController.navigate(RuteProfil)
+                            }
+                        },
+                        icon = {
+                            Text("●")
+                        },
+                        label = {
+                            Text("Profil")
+                        }
+                    )
+                }
+            }
+        ) { innerPadding ->
+
             NavHost(
                 navController = navController,
                 startDestination = RuteBeranda,
@@ -64,7 +131,11 @@ fun App() {
                 }
 
                 composable<RuteForm> {
-                    FormLaporanScreen()
+                    FormLaporanScreen(
+                        selesai = {
+                            navController.popBackStack()
+                        }
+                    )
                 }
 
                 composable<RuteAsisten> {
