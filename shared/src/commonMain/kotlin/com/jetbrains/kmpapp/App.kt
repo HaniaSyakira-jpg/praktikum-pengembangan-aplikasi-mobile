@@ -1,5 +1,6 @@
 ﻿
 package com.jetbrains.kmpapp
+
 import com.jetbrains.kmpapp.db.LaporKampusDb
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,16 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -34,6 +40,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import androidx.savedstate.read
+import com.jetbrains.kmpapp.ai.AsistenLaporan
+import com.jetbrains.kmpapp.ai.AsistenPalsu
 import com.jetbrains.kmpapp.data.PenyimpananLaporan
 import com.jetbrains.kmpapp.data.buatClient
 import com.jetbrains.kmpapp.data.LaporanApi
@@ -43,11 +51,18 @@ import com.jetbrains.kmpapp.ui.FormLaporanScreen
 import com.jetbrains.kmpapp.ui.FormLaporanViewModel
 import com.jetbrains.kmpapp.ui.MyProfileScreen
 import com.jetbrains.kmpapp.ui.ProfileViewModel
+import com.jetbrains.kmpapp.ui.AsistenUiState
+import com.jetbrains.kmpapp.ui.KartuSaran
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private const val GUNAKAN_PINDAH_TAB = true
 
 @Composable
-fun App(database: LaporKampusDb? = null) {
+fun App(
+    database: LaporKampusDb? = null,
+    asisten: AsistenLaporan = AsistenPalsu()
+) {
     val navController = rememberNavController()
 
     val profileViewModel = remember {
@@ -89,7 +104,7 @@ fun App(database: LaporKampusDb? = null) {
                                 navController.navigate(RuteBeranda)
                             }
                         },
-                        icon = { Text("âŒ‚") },
+                        icon = { Text("⌂") },
                         label = { Text("Beranda") }
                     )
 
@@ -102,7 +117,7 @@ fun App(database: LaporKampusDb? = null) {
                                 navController.navigate(RuteAsisten)
                             }
                         },
-                        icon = { Text("âœ¦") },
+                        icon = { Text("✦") },
                         label = { Text("Asisten") }
                     )
 
@@ -115,7 +130,7 @@ fun App(database: LaporKampusDb? = null) {
                                 navController.navigate(RuteProfil)
                             }
                         },
-                        icon = { Text("â—") },
+                        icon = { Text("●") },
                         label = { Text("Profil") }
                     )
                 }
@@ -171,7 +186,10 @@ fun App(database: LaporKampusDb? = null) {
                 }
 
                 composable<RuteAsisten> {
-                    LayarAsisten(navController)
+                    LayarAsisten(
+                        navController = navController,
+                        asisten = asisten
+                    )
                 }
 
                 composable<RuteProfil> {
@@ -342,7 +360,22 @@ fun LayarDetail(
 }
 
 @Composable
-fun LayarAsisten(navController: NavHostController) {
+fun LayarAsisten(
+    navController: NavHostController,
+    asisten: AsistenLaporan
+) {
+    var deskripsi by remember {
+        mutableStateOf("")
+    }
+
+    var state by remember {
+        mutableStateOf<AsistenUiState>(
+            AsistenUiState.Kosong
+        )
+    }
+
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -350,17 +383,97 @@ fun LayarAsisten(navController: NavHostController) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Halaman Asisten",
+            text = "Asisten LaporKampus",
             style = MaterialTheme.typography.headlineMedium
+        )
+
+        Text(
+            "Tuliskan masalah fasilitas kampus menggunakan bahasa sehari-hari."
+        )
+
+        OutlinedTextField(
+            value = deskripsi,
+            onValueChange = {
+                deskripsi = it
+            },
+            label = {
+                Text("Deskripsi laporan")
+            },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3
         )
 
         Button(
             onClick = {
-                navController.popBackStack()
-            }
+                scope.launch {
+                    state = AsistenUiState.Memuat
+
+                    try {
+                        val hasil = asisten.sarankan(deskripsi)
+
+                        state = hasil.fold(
+                            onSuccess = {
+                                AsistenUiState.Saran(it)
+                            },
+                            onFailure = {
+                                AsistenUiState.Gagal(
+                                    it.message ?: "Terjadi kesalahan"
+                                )
+                            }
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        state = AsistenUiState.Gagal(
+                            e.message ?: "Terjadi kesalahan"
+                        )
+                    }
+                }
+            },
+            enabled = deskripsi.isNotBlank() &&
+                    state != AsistenUiState.Memuat,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Kembali")
+            Text("Minta Saran AI")
+        }
+
+        when (val hasil = state) {
+            AsistenUiState.Kosong -> {
+                Text("Saran AI akan muncul di sini.")
+            }
+
+            AsistenUiState.Memuat -> {
+                CircularProgressIndicator()
+                Text("AI sedang membaca laporan...")
+            }
+
+            is AsistenUiState.Saran -> {
+                KartuSaran(
+                    saran = hasil.data,
+                    onPakai = {
+                        navController.navigate(RuteForm)
+                    },
+                    onAbaikan = {
+                        state = AsistenUiState.Kosong
+                    }
+                )
+            }
+
+            is AsistenUiState.Gagal -> {
+                Text("Gagal: ${hasil.pesan}")
+
+                Text(
+                    "Silakan coba kembali atau isi laporan secara manual."
+                )
+
+                Button(
+                    onClick = {
+                        state = AsistenUiState.Kosong
+                    }
+                ) {
+                    Text("Coba Lagi")
+                }
+            }
         }
     }
 }
-

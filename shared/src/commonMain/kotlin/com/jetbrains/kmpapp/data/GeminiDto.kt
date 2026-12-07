@@ -3,46 +3,35 @@ package com.jetbrains.kmpapp.data
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class GeminiRequest(
-    val contents: List<GeminiContent>,
-    val generationConfig: GeminiGenerationConfig
-)
+data class Part(val text: String)
 
 @Serializable
-data class GeminiContent(
-    val parts: List<GeminiPart>
-)
+data class Content(val parts: List<Part>)
 
 @Serializable
-data class GeminiPart(
-    val text: String
-)
-
-@Serializable
-data class GeminiGenerationConfig(
-    val responseMimeType: String = "application/json",
-    val responseSchema: GeminiSchemaDto
-)
-
-@Serializable
-data class GeminiSchemaDto(
-    val type: String,
-    val properties: Map<String, GeminiFieldDto>,
-    val required: List<String>
-)
-
-@Serializable
-data class GeminiFieldDto(
-    val type: String,
-    val description: String
-)
+data class Candidate(val content: Content? = null)
 
 @Serializable
 data class GeminiResponse(
-    val candidates: List<GeminiCandidate>
+    val candidates: List<Candidate>? = null
 )
 
 @Serializable
-data class GeminiCandidate(
-    val content: GeminiContent
+data class GenerationConfig(
+    val responseMimeType: String,
+    val responseSchema: Skema
+)
+
+@Serializable
+data class GeminiRequest(
+    val contents: List<Content>,
+    val generationConfig: GenerationConfig
+)
+
+fun permintaan(prompt: String) = GeminiRequest(
+    contents = listOf(Content(listOf(Part(prompt)))),
+    generationConfig = GenerationConfig(
+        "application/json",
+        SKEMA_SARAN
+    )
 )

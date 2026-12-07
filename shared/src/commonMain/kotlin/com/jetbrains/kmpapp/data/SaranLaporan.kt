@@ -4,9 +4,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SaranLaporan(
-    val judul: String,
-    val lokasi: String,
     val kategori: String,
+    val gedung: String,
     val urgensi: String,
-    val deskripsi: String
+    val alasan: String = ""
 )
