@@ -1,9 +1,11 @@
+
 package com.jetbrains.kmpapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
 import com.jetbrains.kmpapp.data.DriverFactory
 import com.jetbrains.kmpapp.db.LaporKampusDb
 
@@ -16,7 +18,10 @@ class MainActivity : ComponentActivity() {
         val database = LaporKampusDb(driver)
 
         setContent {
-            App(database = database)
+            Column {
+                TombolFoto()
+                App(database = database)
+            }
         }
     }
 }
